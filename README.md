@@ -38,6 +38,8 @@ uv run sed-folder --folder tests/samples/demo/audio
 
 This writes `tests/samples/demo/audio/BirdCODE_predictions/{20230730,20260623}.txt`, which should match the tables in `tests/samples/demo/output_expected/`. On CPU it takes roughly 1.5 minutes after the model weights (~1.1 GB) are downloaded.
 
+The best available device is picked automatically (cuda, else mps on Apple Silicon, else cpu); override it with `--device` or `SED_DEVICE`. Scores can differ from CPU in the last decimal place on either GPU backend, so pin `--device cpu` if you need byte-identical tables.
+
 Postprocessing is applied: By default, per-frame detections are thresholded at 0.5, boxes with the same label are merged if separated by less than 1 second, and non-maximal suppression is applied with an IoU threshold of 0.8. Geography filtering is off by default; enable it with `--geo-filter`, a directory of `*.gpkg` range maps, and the recording site's coordinates (applied to every file):
 
 ```bash
@@ -55,7 +57,7 @@ uv run sed-folder --folder /path/to/audio \
 ## CLI entry points
 
 | Command | Purpose | Assumes running |
-|---|---|---|
+| --- | --- | --- |
 | `sed-folder` | Run BirdCODE over a folder of audio → selection tables | — (loads the model in-process) |
 | `sed-server` | Serve a frame detector or sliding-window detector | backing classifier server (sliding-window only) |
 | `sed-denoising-server` | Serve the denoising detector | a detector server + a separator server |
@@ -74,7 +76,7 @@ Every CLI has a `describe` subcommand that prints its config schema(s), e.g. `uv
 from sound_event_detection.models import FrameDetector
 
 # From the HuggingFace Hub (downloads the snapshot, then rebuilds the model);
-birdcode = FrameDetector.from_hf_hub("EarthSpeciesProject/sed-birdcode").eval().to("cuda")
+birdcode = FrameDetector.from_hf_hub("EarthSpeciesProject/sed-birdcode").eval().to("cuda")  # or "mps" on Apple Silicon
 
 # Or from a checkpoint directory: weights from best_model.pt, labels from
 # labels.txt, architecture from config.yaml.
@@ -113,7 +115,7 @@ SED_MODEL_CONFIG=configs/birdcode/models/birdcode_esp_research.yml \
     uv run sed-server --host 0.0.0.0 --port 8100
 ```
 
-`sed-server` accepts `--host` (default `localhost`), `--port` (default `8100`), `--workers`, `--reload`, and `--log-level`. `SED_DEVICE=cpu|cuda` selects the device (default: cuda if available).
+`sed-server` accepts `--host` (default `localhost`), `--port` (default `8100`), `--workers`, `--reload`, and `--log-level`. `SED_DEVICE=cpu|cuda|mps` selects the device (default: cuda if available, else mps on Apple Silicon, else cpu).
 
 Ablation checkpoints use the same `type: frame` shape:
 `configs/birdcode/models/ablations/`.
@@ -131,7 +133,7 @@ analysis_window: 2.0    # optional; defaults to window_size
 ```
 
 | Type | Backing server | Sample rate |
-|---|---|---|
+| --- | --- | --- |
 | `perch2` | [earthspecies/perch2-server](https://github.com/earthspecies/perch2-server) | 32 kHz |
 | `audioprotopnet` | [earthspecies/audioprotopnet-server](https://github.com/earthspecies/audioprotopnet-server) | 32 kHz |
 | `beats_sl_all` | in-repo (below) | 16 kHz |
@@ -206,7 +208,7 @@ uv run sed-eval --eval-config configs/birdcode/frame_eval.yml \
 ### Eval configs
 
 | Config | Pathway | Datasets | Sample rate |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `configs/birdcode/frame_eval.yml` | frame (detection) | 68 WABAD sites + Powdermill + XC-AJ | 32 kHz |
 | `configs/birdcode/birdset_clip_eval.yml` | clip (classification) | 8 BirdSet test splits | 32 kHz |
 
@@ -245,7 +247,7 @@ uv run sed-lsi --run-config configs/inference/lsi_birdcode_xc.yml \
 The run config's `output.detail` selects what is stored per recording — and which server the `url` must reach:
 
 | `detail` | Stored | Server |
-|---|---|---|
+| --- | --- | --- |
 | `preds` | combined framewise predictions | a `sed-server` detector server |
 | `denoised` | predictions + a threshold-gated denoised waveform | a `sed-denoising-server` server |
 | `stems` | the above + every separated stem (audio + preds) | a `sed-denoising-server` server |
