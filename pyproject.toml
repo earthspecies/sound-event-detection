@@ -30,6 +30,11 @@ dependencies = [
     "transformers",
     "geopandas",
     "shapely",
+    # torch family: index chosen per platform in [tool.uv.sources] below.
+    "torch>=2.6",
+    "torchaudio",
+    "torchvision",
+    "torchcodec",
 ]
 
 [project.scripts]
@@ -61,14 +66,13 @@ dev = [
     "deptry>=0.23.1",
     "polars>=1.0",
 ]
-# --- torch resolution: carried over from the private root pyproject ---
-cpu = ["torch>=2.6", "torchaudio", "torchvision", "torchcodec"]
-gpu = ["torch>=2.6", "torchaudio", "torchvision", "torchcodec"]
 
 [tool.uv]
-# CPU by default so a fresh clone `uv sync` works on Linux and macOS without CUDA.
-# Reviewers with a CUDA GPU (Linux) use `uv sync --group gpu`.
-default-groups = ["dev", "cpu"]
+# One torch build per platform, so plain `uv sync` / `uv run` work everywhere
+# with no flags: CUDA 12.6 wheels on Linux (these also run on machines without a
+# GPU, falling back to CPU), CPU wheels elsewhere. We deliberately avoid
+# cpu/gpu dependency groups: uv re-syncs to the default groups on every
+# `uv run`, which silently swapped a GPU install back to CPU torch.
 # alp-data -> resampy pulls in numba; numba <0.64 has no cp312 wheels and an
 # unbounded numpy pin, so uv would otherwise keep the ancient numba 0.53.1
 # (build-fails on Python 3.12 via llvmlite 0.36.0). Floor it at a version that
@@ -81,12 +85,6 @@ constraint-dependencies = [
     "numba>=0.64",
     "torch<2.12",
     "torchcodec<0.15",
-]
-conflicts = [
-    [
-        { group = "cpu" },
-        { group = "gpu" },
-    ],
 ]
 
 # Some protection against supply-chain attacks: refuse packages published in the
@@ -112,20 +110,20 @@ explicit = true
 
 [tool.uv.sources]
 torch = [
-    { index = "pytorch-cpu", group = "cpu" },
-    { index = "pytorch-cu126", group = "gpu", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cu126", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cpu", marker = "platform_system != 'Linux'" },
 ]
 torchaudio = [
-    { index = "pytorch-cpu", group = "cpu" },
-    { index = "pytorch-cu126", group = "gpu", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cu126", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cpu", marker = "platform_system != 'Linux'" },
 ]
 torchvision = [
-    { index = "pytorch-cpu", group = "cpu" },
-    { index = "pytorch-cu126", group = "gpu", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cu126", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cpu", marker = "platform_system != 'Linux'" },
 ]
 torchcodec = [
-    { index = "pytorch-cpu", group = "cpu" },
-    { index = "pytorch-cu126", group = "gpu", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cu126", marker = "platform_system == 'Linux'" },
+    { index = "pytorch-cpu", marker = "platform_system != 'Linux'" },
 ]
 
 [tool.pytest.ini_options]
@@ -171,4 +169,7 @@ extend_exclude = ["conftest.py", ".venv", "tests"]
 known_first_party = ["esp_research", "sound_event_detection"]
 
 [tool.deptry.per_rule_ignores]
-DEP004 = ["torch"]  # torch is defined in groups; deptry doesn't resolve uv groups
+# Not imported directly, but needed at runtime (torchvision by avex/timm;
+# torchcodec by torchaudio.load) and listed so [tool.uv.sources] pins them to
+# the same index as torch (uv applies sources to direct dependencies only).
+DEP002 = ["torchvision", "torchcodec"]
