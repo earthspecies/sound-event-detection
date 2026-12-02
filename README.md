@@ -13,10 +13,12 @@ Requires [`uv`](https://docs.astral.sh/uv/). Installation may take several minut
 Required packages are listed in `pyproject.toml`. To install them, run:
 
 ```bash
-uv sync --group gpu   # omit --group gpu for CPU-only
+uv sync
 ```
 
-All commands run through `uv run`. It may be necessary to include `--group gpu` if using a GPU. Evaluation and LSI also need the dataset storage referenced by `configs/data/*.yml`.
+The same command works with or without a GPU. On Linux it installs the CUDA 12.6 build of PyTorch, which uses an NVIDIA GPU when one is available and otherwise runs on CPU (the environment is about 7 GB, mostly CUDA libraries). On macOS and Windows it installs the CPU build.
+
+All commands run through `uv run`, with no extra flags. Evaluation and LSI also need the dataset storage referenced by `configs/data/*.yml`.
 
 Large-scale inference and using precomputed selection tables both require [`alp-data`](https://github.com/earthspecies/alp-data/), which is already included in `pyproject.toml`.
 
