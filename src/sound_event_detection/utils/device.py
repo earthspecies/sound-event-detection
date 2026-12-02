@@ -10,9 +10,10 @@ DEVICE_ENV_VAR = "SED_DEVICE"
 def default_device() -> str:
     """Pick the best available torch device on this machine.
 
-    Prefers CUDA, then Apple Silicon's Metal backend (MPS), then CPU. The MPS
-    wheels ship with the ``cpu`` dependency group, so a plain ``uv sync`` on a
-    Mac already has GPU support -- only the CUDA wheels need ``--group gpu``.
+    Prefers CUDA, then Apple Silicon's Metal backend (MPS), then CPU. On macOS,
+    torch comes from the PyTorch CPU index (see ``[tool.uv.sources]``), whose
+    wheels include MPS, so a plain ``uv sync`` on Apple Silicon already has GPU
+    support.
 
     Returns
     -------

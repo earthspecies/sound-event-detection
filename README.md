@@ -38,7 +38,7 @@ uv run sed-folder --folder tests/samples/demo/audio
 
 This writes `tests/samples/demo/audio/BirdCODE_predictions/{20230730,20260623}.txt`, which should match the tables in `tests/samples/demo/output_expected/`. On CPU it takes roughly 1.5 minutes after the model weights (~1.1 GB) are downloaded.
 
-The best available device is picked automatically (cuda, else mps on Apple Silicon, else cpu); override it with `--device`. Scores can differ from CPU in the last decimal place on either GPU backend, so pin `--device cpu` if you need byte-identical tables.
+The best available device is picked automatically (cuda, else mps on Apple Silicon, else cpu); override it with `--device` or `SED_DEVICE`. Scores can differ from CPU in the last decimal place on either GPU backend, so pin `--device cpu` if you need byte-identical tables.
 
 Postprocessing is applied: By default, per-frame detections are thresholded at 0.5, boxes with the same label are merged if separated by less than 1 second, and non-maximal suppression is applied with an IoU threshold of 0.8. Geography filtering is off by default; enable it with `--geo-filter`, a directory of `*.gpkg` range maps, and the recording site's coordinates (applied to every file):
 

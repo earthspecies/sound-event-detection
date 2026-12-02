@@ -49,7 +49,7 @@ from sound_event_detection.inference.lsi_postprocess_cli import (
     postprocess_and_convert_detector_output_to_selection_table,
 )
 from sound_event_detection.models import FrameDetector
-from sound_event_detection.utils.device import default_device
+from sound_event_detection.utils.device import resolve_device
 
 __all__ = ["cli"]
 
@@ -246,9 +246,9 @@ def _run_on_folder(
 @click.option("--revision", default=None, help="Optional Hub revision (branch, tag, or commit) to pin.")
 @click.option(
     "--device",
-    default=default_device(),
+    default=resolve_device(),
     show_default=True,
-    help="Torch device for inference.",
+    help="Torch device for inference (default: $SED_DEVICE, else cuda, else mps, else cpu).",
 )
 @click.option("--overlap", default=0.5, show_default=True, help="Window overlap fraction (0 disables).")
 @click.option("--threshold", default=0.5, show_default=True, help="Detection threshold.")
