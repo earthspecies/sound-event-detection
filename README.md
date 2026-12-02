@@ -13,12 +13,12 @@ Requires [`uv`](https://docs.astral.sh/uv/). Installation may take several minut
 Required packages are listed in `pyproject.toml`. To install them, run:
 
 ```bash
-uv sync --group gpu   # omit --group gpu for CPU-only
+uv sync
 ```
 
-`--group gpu` installs the CUDA wheels and only applies on Linux. On an Apple Silicon Mac use the plain `uv sync`: the default wheels already include Metal (MPS) support, so the GPU is used without that group.
+The same command works with or without a GPU. On Linux it installs the CUDA 12.6 build of PyTorch, which uses an NVIDIA GPU when one is available and otherwise runs on CPU (the environment is about 7 GB, mostly CUDA libraries). On macOS and Windows it installs the CPU build.
 
-All commands run through `uv run`. It may be necessary to include `--group gpu` if using a GPU. Evaluation and LSI also need the dataset storage referenced by `configs/data/*.yml`.
+All commands run through `uv run`, with no extra flags. Evaluation and LSI also need the dataset storage referenced by `configs/data/*.yml`.
 
 Large-scale inference and using precomputed selection tables both require [`alp-data`](https://github.com/earthspecies/alp-data/), which is already included in `pyproject.toml`.
 
@@ -57,7 +57,7 @@ uv run sed-folder --folder /path/to/audio \
 ## CLI entry points
 
 | Command | Purpose | Assumes running |
-|---|---|---|
+| --- | --- | --- |
 | `sed-folder` | Run BirdCODE over a folder of audio → selection tables | — (loads the model in-process) |
 | `sed-server` | Serve a frame detector or sliding-window detector | backing classifier server (sliding-window only) |
 | `sed-denoising-server` | Serve the denoising detector | a detector server + a separator server |
@@ -133,7 +133,7 @@ analysis_window: 2.0    # optional; defaults to window_size
 ```
 
 | Type | Backing server | Sample rate |
-|---|---|---|
+| --- | --- | --- |
 | `perch2` | [earthspecies/perch2-server](https://github.com/earthspecies/perch2-server) | 32 kHz |
 | `audioprotopnet` | [earthspecies/audioprotopnet-server](https://github.com/earthspecies/audioprotopnet-server) | 32 kHz |
 | `beats_sl_all` | in-repo (below) | 16 kHz |
@@ -208,7 +208,7 @@ uv run sed-eval --eval-config configs/birdcode/frame_eval.yml \
 ### Eval configs
 
 | Config | Pathway | Datasets | Sample rate |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `configs/birdcode/frame_eval.yml` | frame (detection) | 68 WABAD sites + Powdermill + XC-AJ | 32 kHz |
 | `configs/birdcode/birdset_clip_eval.yml` | clip (classification) | 8 BirdSet test splits | 32 kHz |
 
@@ -247,7 +247,7 @@ uv run sed-lsi --run-config configs/inference/lsi_birdcode_xc.yml \
 The run config's `output.detail` selects what is stored per recording — and which server the `url` must reach:
 
 | `detail` | Stored | Server |
-|---|---|---|
+| --- | --- | --- |
 | `preds` | combined framewise predictions | a `sed-server` detector server |
 | `denoised` | predictions + a threshold-gated denoised waveform | a `sed-denoising-server` server |
 | `stems` | the above + every separated stem (audio + preds) | a `sed-denoising-server` server |
